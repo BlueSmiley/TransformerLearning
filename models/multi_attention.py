@@ -1,0 +1,46 @@
+import math
+
+from torch import BoolTensor, Tensor, nn
+
+class MultiHeadAttention(nn.Module):
+
+    def __init__(self, hidden_size: int, num_heads: int, attn_drop: float = 0.1, 
+                 out_drop: float = 0.1, bias: bool = True):
+        assert hidden_size % num_heads == 0
+        super().__init__()
+
+        self.num_heads = num_heads
+
+        self.weights_qkv = nn.Linear(hidden_size, hidden_size*3, bias=bias)
+        self.weights_out = nn.Linear(hidden_size, hidden_size, bias=bias)
+
+        # attention dropout layer to prevent overfitting
+        self.attn_drop = nn.Dropout(attn_drop)
+        # final output dropout layer to prevent overfitting
+        self.out_drop = nn.Dropout(out_drop)
+
+    def forward(self, x: Tensor, mask: BoolTensor): 
+        batch_size, sequence_len, input_dim = x.shape
+        new_x = self.weights_qkv(x).reshape(batch_size, sequence_len, 3, self.num_heads, input_dim//self.num_heads)
+        # batch size (B), num_heads (NH), sequence length (S), head size (HS)
+        q, k, v = new_x.transpose(3, 1).unbind(dim=2)
+        # (B, NH, S, S) = (B, NH, S, HS) @ (B, NH, HS, S)
+        attn = q @ k.transpose(-2, -1)
+        # normalisation to prevent the std deviation of the summed attentions blowing up
+        attn = attn / math.sqrt(k.size(-1))
+
+        # reshape and mask attention scores
+        attn = attn.masked_fill(mask.view(batch_size, 1, 1, sequence_len), float('-inf'))
+
+        attn = attn.softmax(dim=-1)
+
+        attn = self.attn_drop(attn)
+
+        # (B, NH, S, HS)
+        proportional_v = attn @ v
+
+        # transpose heads & sequence then reshape back to (batch size, Sequence length, input_dim)
+        proportional_v = proportional_v.transpose(1, 2).reshape(batch_size, sequence_len, input_dim)
+
+        # apply final linear layer to get output (B, S, C)
+        return self.out_drop(self.weights_out(proportional_v))

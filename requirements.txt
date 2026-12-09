@@ -1,0 +1,6 @@
+# PyTorch for AMD ROCm 10.1 (RX 7800 XT = gfx1101), from AMD's wheel index
+--index-url https://stable.repo.amd.com/rocm/whl-next/
+--extra-index-url https://pypi.org/simple
+torch[device-gfx1101]==2.15.0+rocm10.1.0
+torchvision==0.29.2+rocm10.1.0
+numpy>=1.24.0
