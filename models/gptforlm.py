@@ -18,7 +18,7 @@ class GPT2ForCausalLM(GPT2):
         logits = super().forward(inputs)
 
         # flatten logits into (B*S, VS) and labels into (B*S) & calculate loss
-        loss = self.loss_fn(logits.view(-1, logits.shape[-1]), labels.view(-1))
+        loss = self.loss_fn(logits.view(-1, logits.shape[-1]), labels.reshape(-1))
 
         return {'logits': logits, 'loss': loss}
 

@@ -26,7 +26,7 @@ class CrossAttention(nn.Module):
         # final output dropout layer to prevent overfitting
         self.out_drop = nn.Dropout(out_drop)
 
-    def forward(self, x: Tensor, y: Tensor, mask: BoolTensor): 
+    def forward(self, x: Tensor, y: Tensor, mask: BoolTensor = None): 
         batch_size, sequence_len, input_dim = x.shape
         # batch size (B), num_heads (NH), sequence length (S), head size (HS)
         q = self.Wq(x).reshape(batch_size, sequence_len, self.num_heads, input_dim//self.num_heads).transpose(1, 2)
@@ -39,7 +39,10 @@ class CrossAttention(nn.Module):
         attn = attn / math.sqrt(k.size(-1))
 
         # reshape and mask attention scores
-        combined_mask = self.causal_mask[:, :, :sequence_len, :sequence_len] + mask.view(batch_size, 1, 1, sequence_len)
+        combined_mask = self.causal_mask[:, :, :sequence_len, :sequence_len]
+        # optional padding mask (B, S): True marks positions to ignore
+        if mask is not None:
+            combined_mask = combined_mask | mask.view(batch_size, 1, 1, sequence_len)
         attn = attn.masked_fill(combined_mask, float('-inf'))
 
         attn = attn.softmax(dim=-1)

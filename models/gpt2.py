@@ -12,6 +12,8 @@ class GPT2(nn.Module):
                  expand_size: int, attention: nn.Module=CausalAttention, act:nn.Module=nn.GELU, embed_drop: float=0.1,
                  attn_drop: float=0.1, out_drop: float=0.1, ffn_drop: float=0.1, head_norm:bool=True, tie_weights:bool=True,
                  head_bias=True, bias:bool=True):
+        super().__init__()
+        self.num_layers = num_layers
         self.vocab_embed = nn.Embedding(vocab_size, hidden_size)
         self.pos_embed = nn.Embedding(context_size, hidden_size)
         self.embed_drop = nn.Dropout(embed_drop)

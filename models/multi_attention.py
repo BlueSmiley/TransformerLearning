@@ -19,7 +19,7 @@ class MultiHeadAttention(nn.Module):
         # final output dropout layer to prevent overfitting
         self.out_drop = nn.Dropout(out_drop)
 
-    def forward(self, x: Tensor, mask: BoolTensor): 
+    def forward(self, x: Tensor, mask: BoolTensor = None): 
         batch_size, sequence_len, input_dim = x.shape
         new_x = self.weights_qkv(x).reshape(batch_size, sequence_len, 3, self.num_heads, input_dim//self.num_heads)
         # batch size (B), num_heads (NH), sequence length (S), head size (HS)
@@ -30,7 +30,8 @@ class MultiHeadAttention(nn.Module):
         attn = attn / math.sqrt(k.size(-1))
 
         # reshape and mask attention scores
-        attn = attn.masked_fill(mask.view(batch_size, 1, 1, sequence_len), float('-inf'))
+        if mask is not None:
+            attn = attn.masked_fill(mask.view(batch_size, 1, 1, sequence_len), float('-inf'))
 
         attn = attn.softmax(dim=-1)
 
